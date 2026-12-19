@@ -205,3 +205,51 @@ def test_mcp_server_lists_and_calls_tools():
     called = mod._handle_request({"id": 2, "method": "tools/call", "params": {"name": "get_nightshift_status"}})
     payload = json.loads(called["result"]["content"][0]["text"])
     assert "integrations" in payload
+
+
+def test_remediation_loop_blocks_pr_when_tests_fail(tmp_path: Path):
+    from backend.nightshift.remediation_loop import remediate_sonar_issue
+
+    calls: list[list[str]] = []
+
+    def fake_cmd(cmd: list[str], cwd: Path):
+        calls.append(cmd)
+        if "pytest" in cmd:
+            return 1, "1 failed"
+        return 0, "ok"
+
+    def fake_tirion(prompt: str, cwd: Path | None = None):
+        return {"executed": True, "status": "ok"}
+
+    issue = {"rule": "python:S1234", "component": "proj:backend/foo.py", "line": 10, "message": "Fix issue"}
+    res = remediate_sonar_issue(issue, repo_root=tmp_path, tirion_runner=fake_tirion, cmd_runner=fake_cmd)
+    assert res["status"] == "rejected_tests_failed"
+    assert res["pr_opened"] is False
+    assert not any(c[:3] == ["gh", "pr", "create"] for c in calls)
+
+
+def test_remediation_loop_dry_run_builds_safe_branch(tmp_path: Path):
+    from backend.nightshift.remediation_loop import remediate_sonar_issue
+
+    issue = {"rule": "docker:S8541", "component": "proj:backend/Dockerfile", "line": 12, "message": "Pin wheel"}
+    res = remediate_sonar_issue(issue, repo_root=tmp_path, dry_run=True)
+    assert res["status"] == "dry_run_ready"
+    assert res["branch"].startswith("nightshift/fix-docker-s8541-")
+    assert res["pr_opened"] is False
+
+
+def test_webhook_target_extraction():
+    from backend.api_server import _extract_webhook_target
+
+    gh_payload = {
+        "repository": {"name": "CORTEX-CLOUD-AUTOPILOT-"},
+        "workflow_run": {"name": "SonarQube Quality Gate", "conclusion": "failure"},
+    }
+    svc, src = _extract_webhook_target(gh_payload)
+    assert src == "github_workflow_failure"
+    assert "SonarQube Quality Gate" in svc
+
+    am_payload = {"alerts": [{"labels": {"service": "checkout-api", "alertname": "HighLatency"}}]}
+    svc2, src2 = _extract_webhook_target(am_payload)
+    assert src2 == "alertmanager_webhook"
+    assert svc2 == "checkout-api"

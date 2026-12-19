@@ -695,6 +695,33 @@ def api_nightshift_cycle(service: str = "payment-service", enable_tirion: bool =
     return {"cycle": entry}
 
 
+def _extract_webhook_target(payload: dict) -> tuple[str, str]:
+    """Extract (service, trigger_source) from GitHub workflow_run or Alertmanager payloads."""
+    if "workflow_run" in payload and isinstance(payload["workflow_run"], dict):
+        wf = payload["workflow_run"]
+        repo_name = payload.get("repository", {}).get("name", "cortex-ci")
+        conclusion = wf.get("conclusion", "failure")
+        if conclusion in ("failure", "timed_out"):
+            return f"{repo_name}:{wf.get('name', 'workflow')}", "github_workflow_failure"
+        return f"{repo_name}:{wf.get('name', 'workflow')}", "github_workflow_event"
+    alerts = payload.get("alerts")
+    if isinstance(alerts, list) and alerts:
+        labels = alerts[0].get("labels", {}) if isinstance(alerts[0], dict) else {}
+        svc = labels.get("service") or labels.get("alertname") or "alertmanager-service"
+        return str(svc), "alertmanager_webhook"
+    return str(payload.get("service", "payment-service")), "generic_webhook"
+
+
+@app.post("/api/nightshift/webhook")
+def api_nightshift_webhook(payload: dict, enable_tirion: bool = False):
+    """Accepts GitHub Actions or Alertmanager webhooks to trigger a targeted Night Shift cycle."""
+    from backend.nightshift.runner import run_single_cycle
+
+    service, source = _extract_webhook_target(payload or {})
+    entry = run_single_cycle(service=service, enable_tirion=enable_tirion)
+    return {"trigger_source": source, "service": service, "cycle": entry}
+
+
 if __name__ == "__main__":
     uvicorn.run(
         app,

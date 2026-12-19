@@ -88,10 +88,11 @@ Then run an overnight Tirion session:
 - [x] Crash-safe step-checkpointed 6-hour runner (`runs/checkpoint.json`, `runs/run_log.jsonl`)
 - [x] Morning Report generator (`nightshift/reports/MORNING_REPORT.md`) & API endpoints
 - [x] Unit tests for Night Shift modules and crash recovery
+- [x] **SonarQube Cloud** project created: `https://sonarcloud.io/project/overview?id=GaneshNair007_CORTEX-CLOUD-AUTOPILOT` (`SONAR_TOKEN` configured in GitHub Actions secrets)
 
 **Still required before submitting (manual):**
-- [ ] Create the **SonarQube Cloud** project and add `SONAR_TOKEN` secret so `main` passes the quality gate
-- [ ] Install **Tirion** and **Omega** locally and run the real **6-hour unattended shift** to capture authentic `runs/` logs
+- [ ] Confirm the **SonarQube Quality Gate** workflow turns green on `main`
+- [ ] Complete the real **6-hour unattended shift** (running live now via `backend.nightshift.runner`) to capture authentic `runs/` logs
 - [ ] Record a **≤ 3-minute demo video** showing Tirion, Omega agents running, the **pull-the-plug test**, and the Morning Report
 - [ ] Submit the **feedback form** on the WeMakeDevs Night Shift project page
 - [ ] *(Important rule note)* This repository has pre-existing commits from September–October 2026. Night Shift Rule 02 requires code, agents, and the SonarQube project to be created during December 17–23, 2026. Confirm with organizers on Discord whether using this repo as the target codebase maintained by a newly created Night Shift agent repo is preferred.

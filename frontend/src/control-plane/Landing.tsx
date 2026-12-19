@@ -150,13 +150,13 @@ const services = [
     route: "demo",
   },
   {
-    title: "One connected workspace",
-    text: "Twenty-one views. One considered path from signal to action.",
+    title: "Night Shift autonomous crew",
+    text: "Future AGI Omega agents, Sonar Tirion remediation, SonarQube gates, OTel traces, and MCP tooling — built to run unattended overnight and survive restarts.",
     route: "console",
   },
 ];
 const story =
-  "We bring your infrastructure, intelligence, and decisions together — so you can understand what is happening, explore what comes next, and keep control of every action.";
+  "We bring your infrastructure, Night Shift AI agents, and deterministic policies together — so your repo stays checked overnight and you keep control of every morning decision.";
 
 export default function Landing({
   motion,
@@ -326,11 +326,15 @@ export default function Landing({
             <div className="br-about-copy" data-reveal>
               <p>
                 CORTEX brings the signals, models, and evidence behind your
-                cloud operations into one connected workspace.
+                cloud operations into one connected workspace — extended for
+                <strong> Night Shift</strong> with a crash-safe 6-hour runner
+                powered by <strong>Future AGI Omega</strong> and{" "}
+                <strong>Sonar Tirion</strong>.
               </p>
               <p>
-                Explore a change before acting. Review the authority behind a
-                decision. Keep the outcome and its evidence in view.
+                Every overnight cycle reads live SonarQube Cloud quality gates,
+                emits OpenTelemetry-compatible traces, exposes read-only MCP
+                tools, and leaves an honest Morning Report for human review.
               </p>
             </div>
             <a className="br-cta" href="#/console" data-reveal>

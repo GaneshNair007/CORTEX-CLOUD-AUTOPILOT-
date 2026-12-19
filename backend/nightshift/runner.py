@@ -38,8 +38,20 @@ from backend.nightshift.omega_bridge import OmegaNightShiftBridge, get_integrati
 from backend.nightshift.sonarqube_client import fetch_sonar_status
 from backend.nightshift.tirion_worker import run_tirion_prompt
 
-DEFAULT_CHECKPOINT_PATH = Path(__file__).resolve().parents[2] / "runs" / "checkpoint.json"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CHECKPOINT_PATH = REPO_ROOT / "runs" / "checkpoint.json"
 CYCLE_STEPS: List[str] = ["telemetry_audit", "policy_check", "omega_dispatch", "tirion_handoff", "morning_report"]
+
+
+def _resolve_repo_path(candidate: Path, allowed_base: Path = REPO_ROOT) -> Path:
+    """Resolve a CLI path and reject traversal outside the repository root."""
+    base = allowed_base.resolve()
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"Path '{candidate}' escapes allowed directory '{base}'.") from exc
+    return resolved
 
 
 def _now_iso() -> str:
@@ -277,8 +289,12 @@ def main() -> None:
     parser.add_argument("--checkpoint-path", type=Path, default=DEFAULT_CHECKPOINT_PATH)
     args = parser.parse_args()
 
-    if args.reset and args.checkpoint_path.exists():
-        args.checkpoint_path.unlink()
+    log_path = _resolve_repo_path(args.log_path)
+    report_path = _resolve_repo_path(args.report_path)
+    checkpoint_path = _resolve_repo_path(args.checkpoint_path)
+
+    if args.reset and checkpoint_path.exists():
+        checkpoint_path.unlink()
 
     interval_seconds = max(0.0, args.interval_minutes * 60.0)
     if args.cycles is not None:
@@ -291,9 +307,9 @@ def main() -> None:
     runner = NightShiftRunner(
         service=args.service,
         interval_seconds=interval_seconds,
-        log_path=args.log_path,
-        report_path=args.report_path,
-        checkpoint_path=args.checkpoint_path,
+        log_path=log_path,
+        report_path=report_path,
+        checkpoint_path=checkpoint_path,
         enable_tirion=args.enable_tirion,
     )
     result = runner.run(max_cycles=max_cycles, duration_minutes=duration_minutes)

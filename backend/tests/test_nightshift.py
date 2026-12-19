@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 from backend.nightshift.morning_report import build_morning_report, write_morning_report
 from backend.nightshift.omega_bridge import OmegaNightShiftBridge, get_integration_status
-from backend.nightshift.runner import run_single_cycle
+from backend.nightshift.runner import _resolve_repo_path, run_single_cycle
 from backend.nightshift.sonarqube_client import fetch_sonar_status
-from backend.nightshift.tirion_worker import run_tirion_prompt
+from backend.nightshift.tirion_worker import _sanitize_prompt, run_tirion_prompt
 
 
 def test_integration_status_exposes_no_secrets(monkeypatch):
@@ -151,3 +151,19 @@ def test_sonar_client_parses_quality_gate_and_issues():
     assert result["open_issues"] == 1
     assert len(result["top_issues"]) == 1
     assert result["error"] is None
+
+
+def test_runner_rejects_path_traversal(tmp_path: Path):
+    base = tmp_path / "repo"
+    base.mkdir()
+    outside = tmp_path / "outside.jsonl"
+    try:
+        _resolve_repo_path(outside, allowed_base=base)
+        raise AssertionError("Expected ValueError for path traversal")
+    except ValueError:
+        pass
+
+
+def test_tirion_prompt_sanitizer_blocks_flag_injection():
+    assert _sanitize_prompt("--dangerous-flag").startswith("Task: --dangerous-flag")
+    assert "\x00" not in _sanitize_prompt("hello\x00world")

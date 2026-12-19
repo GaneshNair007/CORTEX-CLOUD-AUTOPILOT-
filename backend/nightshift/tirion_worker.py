@@ -14,6 +14,16 @@ from typing import Any, Dict, Optional
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _sanitize_prompt(prompt: str, max_length: int = 2000) -> str:
+    """Reject control bytes and leading CLI option flags before invoking Tirion."""
+    cleaned = prompt.replace("\x00", " ").strip()
+    if not cleaned:
+        raise ValueError("Tirion prompt must not be empty.")
+    if cleaned.startswith("-"):
+        cleaned = f"Task: {cleaned}"
+    return cleaned[:max_length]
+
+
 def run_tirion_prompt(
     prompt: str,
     cwd: Optional[Path] = None,
@@ -28,15 +38,21 @@ def run_tirion_prompt(
             "reason": "Tirion CLI is not installed on PATH. Install from https://www.tirioncode.com/docs/.",
         }
 
-    work_dir = cwd or REPO_ROOT
+    try:
+        safe_prompt = _sanitize_prompt(prompt)
+    except ValueError as exc:
+        return {"executed": False, "status": "invalid_prompt", "reason": str(exc)}
+
+    work_dir = (cwd or REPO_ROOT).resolve()
     try:
         completed = subprocess.run(
-            [tirion_bin, "--prompt", prompt],
+            [tirion_bin, "--prompt", safe_prompt],
             cwd=str(work_dir),
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
             check=False,
+            shell=False,
         )
         return {
             "executed": True,

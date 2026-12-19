@@ -9,6 +9,7 @@ from unittest.mock import patch
 from backend.nightshift.morning_report import build_morning_report, write_morning_report
 from backend.nightshift.omega_bridge import OmegaNightShiftBridge, get_integration_status
 from backend.nightshift.runner import run_single_cycle
+from backend.nightshift.sonarqube_client import fetch_sonar_status
 from backend.nightshift.tirion_worker import run_tirion_prompt
 
 
@@ -114,3 +115,39 @@ def test_morning_report_summarizes_entries(tmp_path: Path):
     written = write_morning_report(log_path=log_path, report_path=report_path)
     assert report_path.exists()
     assert "CORTEX Cloud Autopilot — Night Shift Morning Report" in written["markdown"]
+
+
+def test_sonar_client_parses_quality_gate_and_issues():
+    class FakeResp:
+        ok = True
+        status_code = 200
+
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    responses = [
+        FakeResp({"projectStatus": {"status": "OK"}}),
+        FakeResp(
+            {
+                "total": 1,
+                "issues": [
+                    {
+                        "severity": "MINOR",
+                        "rule": "python:S1192",
+                        "component": "GaneshNair007_CORTEX-CLOUD-AUTOPILOT:backend/api_server.py",
+                        "line": 12,
+                        "message": "Define a constant instead of duplicating this literal.",
+                    }
+                ],
+            }
+        ),
+    ]
+    with patch("backend.nightshift.sonarqube_client.requests.get", side_effect=responses):
+        result = fetch_sonar_status(project_key="test-key", host_url="https://sonarcloud.io")
+    assert result["quality_gate"] == "OK"
+    assert result["open_issues"] == 1
+    assert len(result["top_issues"]) == 1
+    assert result["error"] is None

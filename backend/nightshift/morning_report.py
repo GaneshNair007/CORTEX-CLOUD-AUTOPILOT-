@@ -66,10 +66,11 @@ def build_morning_report(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
         omega = latest_integrations.get("omega", {})
         tirion = latest_integrations.get("tirion", {})
         sonar = latest_integrations.get("sonarqube", {})
+        live_sonar = entries[-1].get("sonarqube", {})
         lines.extend([
             f"- **Omega:** mode=`{omega.get('mode', 'unknown')}`, team_def=`{omega.get('team_definition_present', False)}`, sdk=`{omega.get('sdk_installed', False)}`",
             f"- **Tirion:** cli=`{tirion.get('cli_available', False)}`, rules=`{tirion.get('rules_present', False)}`, script=`{tirion.get('script_present', False)}`",
-            f"- **SonarQube:** properties=`{sonar.get('properties_present', False)}`, workflow=`{sonar.get('workflow_present', False)}`, token_set=`{sonar.get('token_configured', False)}`",
+            f"- **SonarQube:** gate=`{live_sonar.get('quality_gate', 'UNKNOWN')}`, open_issues=`{live_sonar.get('open_issues', 'N/A')}`, workflow=`{sonar.get('workflow_present', False)}`, token_set=`{sonar.get('token_configured', False)}`",
         ])
     else:
         lines.append("- No cycles recorded yet. Run `python -m backend.nightshift.runner --cycles 1` to generate a baseline log.")

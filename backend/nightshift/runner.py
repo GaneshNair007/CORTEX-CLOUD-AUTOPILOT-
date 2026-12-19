@@ -35,6 +35,7 @@ from backend.nightshift.morning_report import (
     write_morning_report,
 )
 from backend.nightshift.omega_bridge import OmegaNightShiftBridge, get_integration_status
+from backend.nightshift.sonarqube_client import fetch_sonar_status
 from backend.nightshift.tirion_worker import run_tirion_prompt
 
 DEFAULT_CHECKPOINT_PATH = Path(__file__).resolve().parents[2] / "runs" / "checkpoint.json"
@@ -124,6 +125,7 @@ def run_single_cycle(
     if "telemetry_audit" not in completed:
         state["integrations"] = get_integration_status()
         state["audit"] = checker(service)
+        state["sonarqube"] = fetch_sonar_status()
         completed.append("telemetry_audit")
         state["updated_at"] = _now_iso()
         _save_checkpoint(checkpoint_path, state)
@@ -147,9 +149,17 @@ def run_single_cycle(
 
     if "tirion_handoff" not in completed:
         if enable_tirion:
+            sonar_info = state.get("sonarqube", {})
+            top_issues = sonar_info.get("top_issues", [])
+            issue_hint = (
+                f" Open SonarQube issues to triage: {json.dumps(top_issues[:3])}."
+                if top_issues
+                else f" SonarQube quality gate: {sonar_info.get('quality_gate', 'UNKNOWN')}."
+            )
             tirion_prompt = (
                 f"Night Shift cycle {cycle_id}: review nightshift/tirion/rules.md and "
                 f"report any code-quality issues for {service} without bypassing CORTEX policies."
+                f"{issue_hint}"
             )
             state["tirion"] = run_tirion_prompt(tirion_prompt)
         else:
@@ -171,6 +181,7 @@ def run_single_cycle(
         "summary": audit.get("summary", ""),
         "omega": state["omega"],
         "tirion": state["tirion"],
+        "sonarqube": state.get("sonarqube", {}),
         "integrations": state["integrations"],
     }
 

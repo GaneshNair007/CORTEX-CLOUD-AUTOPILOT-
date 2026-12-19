@@ -40,5 +40,6 @@ def test_order_db_is_not_rewritten_to_user_profile_db():
     assert blast["directly_affected"] == "order-db"
 
     sim = twin.simulate_action("restart_database", {"service": "order-db"})
-    assert "order-db" in sim["explanation"]
-    assert "user-profile-db" not in sim["explanation"]
+    assert sim["target"] == "order-db"
+    assert "order-db" in sim["summary"]
+    assert "user-profile-db" not in sim["summary"]

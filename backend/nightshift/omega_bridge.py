@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -75,15 +76,63 @@ class OmegaNightShiftBridge:
         return bool(self.server_url and self.bearer_token)
 
     def dispatch_cycle(self, goal: str, thread_id: Optional[str] = None) -> Dict[str, Any]:
-        """Dispatch a Night Shift goal to an Omega deployment if configured.
+        """Dispatch a Night Shift goal to an Omega deployment or local Omega CLI.
 
         Returns a structured status dict without throwing when Omega is absent.
         """
+        cli_model = os.getenv("OMEGA_CLI_MODEL", "").strip()
+        if not self.is_configured and cli_model:
+            omega_bin = shutil.which("omega")
+            if not omega_bin:
+                return {
+                    "dispatched": False,
+                    "status": "skipped_cli_missing",
+                    "reason": "OMEGA_CLI_MODEL is set, but `omega` CLI is not installed on PATH.",
+                }
+            env = dict(os.environ)
+            env.setdefault("OMEGA_MODEL_FIRST_BYTE_TIMEOUT_MS", "180000")
+            try:
+                completed = subprocess.run(
+                    [
+                        omega_bin,
+                        "agents",
+                        "run",
+                        goal,
+                        "--model",
+                        cli_model,
+                        "--workspace",
+                        str(REPO_ROOT),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=max(self.timeout, 180),
+                    env=env,
+                    check=False,
+                    shell=False,
+                )
+                return {
+                    "dispatched": True,
+                    "status": "completed" if completed.returncode == 0 else "error",
+                    "mode": "local_cli",
+                    "model": cli_model,
+                    "returncode": completed.returncode,
+                    "output_tail": (completed.stdout or completed.stderr)[-1500:],
+                }
+            except subprocess.TimeoutExpired:
+                return {
+                    "dispatched": True,
+                    "status": "timeout",
+                    "mode": "local_cli",
+                    "model": cli_model,
+                }
+            except OSError as exc:
+                return {"dispatched": False, "status": "error", "reason": str(exc)}
+
         if not self.is_configured:
             return {
                 "dispatched": False,
                 "status": "skipped_unconfigured",
-                "reason": "OMEGA_SERVER_URL and OMEGA_BEARER_TOKEN are not set.",
+                "reason": "OMEGA_SERVER_URL and OMEGA_BEARER_TOKEN (or OMEGA_CLI_MODEL) are not set.",
             }
 
         try:

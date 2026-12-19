@@ -41,8 +41,11 @@ def main() -> int:
                 report.update(status='FAILED', error_code=getattr(exc, 'error_code', type(exc).__name__))
     print(json.dumps(report, indent=2))
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2)+'\n')
+        repo_root = Path(__file__).resolve().parents[2]
+        out_path = args.output.resolve()
+        out_path.relative_to(repo_root)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2)+'\n')
     return 0 if report['status'] in ('SUCCESS','CONFIGURED') else 2
 
 

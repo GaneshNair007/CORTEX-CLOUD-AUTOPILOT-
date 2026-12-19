@@ -84,10 +84,11 @@ def emit_event(event: Dict[str, Any]) -> None:
         logger.warning("Event missing valid string 'type' field. Event ignored.")
         return
 
+    safe_event_type = event_type.replace("\r", "").replace("\n", "")
     from backend.llm.sanitizer import sanitize_payload
     payload = sanitize_payload(event.get("payload", {}))
     if not isinstance(payload, dict):
-        logger.warning(f"Event payload for type '{event_type}' must be a dictionary. Converting to dict.")
+        logger.warning("Event payload for type '%s' must be a dictionary. Converting to dict.", safe_event_type)
         payload = {"data": str(payload)}
 
     # 2. Enrich Event Metadata
@@ -103,7 +104,7 @@ def emit_event(event: Dict[str, Any]) -> None:
         _event_queue.append(enriched_event)
         _persist_event(enriched_event)
 
-    logger.info(f"Emitted event [{enriched_event['event_id'][:8]}] type='{event_type}'")
+    logger.info("Emitted event [%s] type='%s'", enriched_event["event_id"][:8], safe_event_type)
 
 
 def get_events() -> List[Dict[str, Any]]:

@@ -92,8 +92,11 @@ def main():
     args = parser.parse_args()
     report = run()
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        repo_root = Path(__file__).resolve().parents[2]
+        out_path = args.output.resolve()
+        out_path.relative_to(repo_root)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
 

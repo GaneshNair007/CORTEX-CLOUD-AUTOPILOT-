@@ -72,8 +72,11 @@ def main() -> None:
     args = parser.parse_args()
     report = evaluate()
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        repo_root = Path(__file__).resolve().parents[2]
+        out_path = args.output.resolve()
+        out_path.relative_to(repo_root)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({**report, "baselines": [{k: v for k, v in row.items() if k != "scenario_details"} for row in report["baselines"]]}, indent=2))
 
 

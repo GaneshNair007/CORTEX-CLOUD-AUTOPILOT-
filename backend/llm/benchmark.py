@@ -61,10 +61,12 @@ def _detect_quantization(model_tag: str) -> str:
               "q4_k_m", "q4_k_s", "q4_0", "q3_k_m", "q2_k"):
         if q in tag_lower:
             return q.upper()
-    # Default tag — query ollama show for actual quantization
+    # Default tag — query ollama show for actual quantization (validate tag format first)
+    if not model_tag or model_tag.startswith("-") or not all(c.isalnum() or c in "._:/-" for c in model_tag):
+        return "unknown"
     try:
-        out = subprocess.run(["ollama", "show", model_tag],
-                             capture_output=True, text=True, timeout=10)
+        out = subprocess.run(["ollama", "show", "--", model_tag],
+                             capture_output=True, text=True, timeout=10, shell=False)
         for line in out.stdout.splitlines():
             if "quantization" in line.lower():
                 return line.split()[-1].strip()

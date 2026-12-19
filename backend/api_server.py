@@ -651,5 +651,47 @@ def api_cost_summary():
             "unit_rate_usd": unit_rate, "note": "Hypothetical replica model; no cloud bill or current vendor pricing is connected"}
 
 
+# -----------------------------------------------------------------------------
+# NEW: Night Shift hackathon endpoints (Omega, Tirion, SonarQube, Morning Report)
+# -----------------------------------------------------------------------------
+@app.get("/api/nightshift/status")
+def api_nightshift_status():
+    """Returns safe, secret-free readiness status for Night Shift integrations."""
+    from backend.nightshift.morning_report import load_run_log
+    from backend.nightshift.omega_bridge import get_integration_status
+    from backend.nightshift.runner import DEFAULT_CHECKPOINT_PATH, load_checkpoint
+
+    entries = load_run_log()
+    checkpoint = load_checkpoint(DEFAULT_CHECKPOINT_PATH)
+    return {
+        "integrations": get_integration_status(),
+        "total_cycles": len(entries),
+        "latest_cycle": entries[-1] if entries else None,
+        "checkpoint": {
+            "present": checkpoint is not None,
+            "cycle_id": checkpoint.get("cycle_id") if checkpoint else None,
+            "completed_steps": checkpoint.get("completed_steps", []) if checkpoint else [],
+            "cycle_complete": checkpoint.get("cycle_complete", True) if checkpoint else True,
+        },
+    }
+
+
+@app.get("/api/nightshift/morning-report")
+def api_nightshift_morning_report():
+    """Returns the latest generated Morning Report from Night Shift run logs."""
+    from backend.nightshift.morning_report import build_morning_report, load_run_log
+
+    return build_morning_report(load_run_log())
+
+
+@app.post("/api/nightshift/cycle")
+def api_nightshift_cycle(service: str = "payment-service", enable_tirion: bool = False):
+    """Runs one crash-safe Night Shift audit cycle and updates the Morning Report."""
+    from backend.nightshift.runner import run_single_cycle
+
+    entry = run_single_cycle(service=service, enable_tirion=enable_tirion)
+    return {"cycle": entry}
+
+
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -75,11 +75,16 @@ The evaluation report contains computed results for 20 labeled scenarios over th
 
 ## Documentation and deployment
 
+- [Night Shift Hackathon Integration & Checklist](NIGHTSHIFT.md)
 - [Architecture and operational boundaries](docs/ARCHITECTURE.md)
 - [Local demo and deployment guide](docs/FINAL_DEMO_GUIDE.md)
 - [NVIDIA and multimodel setup](docs/LLM_PROVIDER_SETUP.md)
 - [Context-gated retrieval](docs/CONTEXT_GATED_RETRIEVAL.md)
 - [Retrieval implementation report](docs/RETRIEVAL_IMPLEMENTATION_REPORT.md)
+
+## License & Night Shift
+
+Released under the [MIT License](LICENSE). See [NIGHTSHIFT.md](NIGHTSHIFT.md) for the **Future AGI Omega** multi-agent team, **Sonar Tirion** headless worker, **SonarQube** workflow, crash-safe 6-hour runner, and AI coding tool disclosure.
 
 `backend/Dockerfile` uses the repository root as its build context and packages a CPU embedding runtime. `render.yaml` proposes one persistent backend instance; applying its compute plan and disk incurs hosting charges. It has not, by itself, deployed or validated a cloud instance. The Vercel project root is `frontend`, with `VITE_API_URL` set to the actual HTTPS backend URL.
 

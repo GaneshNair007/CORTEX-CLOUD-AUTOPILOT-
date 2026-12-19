@@ -79,9 +79,11 @@ async def lifespan(app):
     if os.environ.get("CORTEX_START_SANDBOX", "false").lower() == "true":
         from sandbox.manager import sandbox_manager
         sandbox_manager.start_all()
-    yield
-    if os.environ.get("CORTEX_START_SANDBOX", "false").lower() == "true":
-        sandbox_manager.stop_all()
+    try:
+        yield
+    finally:
+        if os.environ.get("CORTEX_START_SANDBOX", "false").lower() == "true":
+            sandbox_manager.stop_all()
 
 app = FastAPI(
     title="CORTEX Cloud Autopilot API",
@@ -694,4 +696,8 @@ def api_nightshift_cycle(service: str = "payment-service", enable_tirion: bool =
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(
+        app,
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "8000")),
+    )

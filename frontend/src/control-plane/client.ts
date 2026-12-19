@@ -56,10 +56,9 @@ export function hasOperatorToken(): boolean {
 }
 
 export function normalizeBase(value: string): string {
-  const clean = value
-    .trim()
-    .replace(/\/+$/, "")
-    .replace(/\/api$/, "");
+  let clean = value.trim();
+  while (clean.endsWith("/")) clean = clean.slice(0, -1);
+  if (clean.endsWith("/api")) clean = clean.slice(0, -4);
   if (!clean) return "";
   const url = new URL(clean);
   if (

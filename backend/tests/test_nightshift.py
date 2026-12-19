@@ -167,3 +167,41 @@ def test_runner_rejects_path_traversal(tmp_path: Path):
 def test_tirion_prompt_sanitizer_blocks_flag_injection():
     assert _sanitize_prompt("--dangerous-flag").startswith("Task: --dangerous-flag")
     assert "\x00" not in _sanitize_prompt("hello\x00world")
+
+
+def test_otel_telemetry_writes_structured_span(tmp_path: Path):
+    from backend.nightshift.telemetry import new_trace_id, trace_step
+
+    traces_file = tmp_path / "traces.jsonl"
+    tid = new_trace_id()
+    with trace_step("nightshift.test_step", tid, attributes={"cortex.service": "api"}, traces_path=traces_file):
+        pass
+    lines = traces_file.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+    span = json.loads(lines[0])
+    assert span["trace_id"] == tid
+    assert span["name"] == "nightshift.test_step"
+    assert span["status"] == "OK"
+    assert span["attributes"]["cortex.service"] == "api"
+
+
+def test_mcp_server_lists_and_calls_tools():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "cortex_mcp_server",
+        Path(__file__).resolve().parents[2] / "nightshift" / "mcp" / "cortex_mcp_server.py",
+    )
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+
+    listed = mod._handle_request({"id": 1, "method": "tools/list"})
+    tool_names = [t["name"] for t in listed["result"]["tools"]]
+    assert "get_nightshift_status" in tool_names
+    assert "get_morning_report" in tool_names
+    assert "get_sonarqube_status" in tool_names
+
+    called = mod._handle_request({"id": 2, "method": "tools/call", "params": {"name": "get_nightshift_status"}})
+    payload = json.loads(called["result"]["content"][0]["text"])
+    assert "integrations" in payload

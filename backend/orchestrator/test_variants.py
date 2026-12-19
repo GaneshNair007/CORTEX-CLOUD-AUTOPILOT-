@@ -119,8 +119,9 @@ def run_all_variants():
     print("  SUMMARY")
     print(f"{'=' * 70}")
     all_parsed = True
+    import math
     for r in results:
-        parsed = r["confidence"] != 0.5  # 0.5 is the default fallback
+        parsed = not math.isclose(r["confidence"], 0.5)  # 0.5 is the default fallback
         if not parsed:
             all_parsed = False
         flag = "OK" if parsed else "FALLBACK (0.5)"

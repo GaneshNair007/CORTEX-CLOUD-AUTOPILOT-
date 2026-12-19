@@ -432,7 +432,6 @@ function ConsoleApp({ reconnect }: { reconnect: () => void }) {
         description="Search console pages. Use Tab and Enter to select a result."
       >
         <input
-          autoFocus
           aria-label="Search workspaces"
           placeholder="Search workspaces…"
           value={query}
@@ -454,7 +453,12 @@ function ConsoleApp({ reconnect }: { reconnect: () => void }) {
             ))}
           {!destinations.some((d) =>
             d.label.toLowerCase().includes(query.toLowerCase()),
-          ) && <Empty title="No matching workspace" />}
+          ) && (
+            <Empty
+              title="No matching workspace"
+              detail="Try a different workspace name or section."
+            />
+          )}
         </div>
       </Modal>
     </div>

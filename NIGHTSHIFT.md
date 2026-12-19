@@ -12,6 +12,8 @@ This repository is configured for the **WeMakeDevs Night Shift** hackathon (Dece
 | **SonarQube quality gate** | [`sonar-project.properties`](sonar-project.properties), [`.github/workflows/sonarqube.yml`](.github/workflows/sonarqube.yml) | Runs automated SonarQube Cloud analysis on `main` and pull requests when `SONAR_TOKEN` is configured. |
 | **Crash-safe 6-hour runner** | [`backend/nightshift/runner.py`](backend/nightshift/runner.py) | Executes bounded overnight cycles with atomic step checkpoints (`runs/checkpoint.json`) and timestamped JSONL logs (`runs/run_log.jsonl`). |
 | **Morning Report generator** | [`backend/nightshift/morning_report.py`](backend/nightshift/morning_report.py) | Builds a concise Markdown & JSON handover brief at `nightshift/reports/MORNING_REPORT.md`. |
+| **OTel-compatible GenAI tracing** | [`backend/nightshift/telemetry.py`](backend/nightshift/telemetry.py) | Emits structured trace spans (`trace_id`, `span_id`, `duration_ms`, `gen_ai.agent.name`) to `runs/traces.jsonl`. |
+| **MCP server (read-only)** | [`nightshift/mcp/cortex_mcp_server.py`](nightshift/mcp/cortex_mcp_server.py) | Stdio JSON-RPC MCP server exposing `get_nightshift_status`, `get_morning_report`, and `get_sonarqube_status` for Tirion/Omega. |
 | **Open-source license** | [`LICENSE`](LICENSE) | MIT License. |
 
 ## Quickstart

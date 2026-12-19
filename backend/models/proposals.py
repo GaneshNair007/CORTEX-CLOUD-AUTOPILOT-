@@ -150,8 +150,8 @@ class VerificationResult(BaseModel):
     outcome: Literal["RECOVERED", "PARTIALLY_RECOVERED", "NO_CHANGE", "WORSE", "UNKNOWN"]
     pre_metrics: Dict[str, Optional[float]]
     post_metrics: Dict[str, Optional[float]]
-    p95_change_ms: Optional[float]
-    error_change_pct: Optional[float]
+    p95_change_ms: Optional[float] = None
+    error_change_pct: Optional[float] = None
     slo_satisfied: bool
     verified_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     settling_time_sec: float = 5.0

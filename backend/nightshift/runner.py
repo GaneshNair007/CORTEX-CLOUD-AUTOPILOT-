@@ -36,6 +36,7 @@ from backend.nightshift.morning_report import (
 )
 from backend.nightshift.omega_bridge import OmegaNightShiftBridge, get_integration_status
 from backend.nightshift.sonarqube_client import fetch_sonar_status
+from backend.nightshift.telemetry import DEFAULT_TRACES_PATH, new_trace_id, trace_step
 from backend.nightshift.tirion_worker import run_tirion_prompt
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -132,29 +133,33 @@ def run_single_cycle(
         _save_checkpoint(checkpoint_path, state)
 
     cycle_id = state["cycle_id"]
+    trace_id = state.setdefault("trace_id", new_trace_id())
     completed: List[str] = state["completed_steps"]
 
     if "telemetry_audit" not in completed:
-        state["integrations"] = get_integration_status()
-        state["audit"] = checker(service)
-        state["sonarqube"] = fetch_sonar_status()
+        with trace_step("nightshift.telemetry_audit", trace_id, attributes={"gen_ai.agent.name": "triage", "cortex.service": service}):
+            state["integrations"] = get_integration_status()
+            state["audit"] = checker(service)
+            state["sonarqube"] = fetch_sonar_status()
         completed.append("telemetry_audit")
         state["updated_at"] = _now_iso()
         _save_checkpoint(checkpoint_path, state)
 
     if "policy_check" not in completed:
-        policy_count = state["audit"].get("policy_rules_loaded", 0)
-        state["policy_verified"] = policy_count >= 0
+        with trace_step("nightshift.policy_check", trace_id, attributes={"gen_ai.agent.name": "auditor", "cortex.service": service}):
+            policy_count = state["audit"].get("policy_rules_loaded", 0)
+            state["policy_verified"] = policy_count >= 0
         completed.append("policy_check")
         state["updated_at"] = _now_iso()
         _save_checkpoint(checkpoint_path, state)
 
     if "omega_dispatch" not in completed:
-        goal = (
-            f"Night Shift cycle {cycle_id}: verify health and policy invariants for "
-            f"{service}. Summary: {state['audit'].get('summary', '')}"
-        )
-        state["omega"] = bridge.dispatch_cycle(goal=goal)
+        with trace_step("nightshift.omega_dispatch", trace_id, attributes={"gen_ai.agent.name": "omega_orchestrator", "cortex.service": service}):
+            goal = (
+                f"Night Shift cycle {cycle_id}: verify health and policy invariants for "
+                f"{service}. Summary: {state['audit'].get('summary', '')}"
+            )
+            state["omega"] = bridge.dispatch_cycle(goal=goal)
         completed.append("omega_dispatch")
         state["updated_at"] = _now_iso()
         _save_checkpoint(checkpoint_path, state)

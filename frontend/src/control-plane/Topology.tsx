@@ -112,7 +112,8 @@ export function Graph({
               </span>
               <strong>{n.id}</strong>
               <small>
-                {num(n.p95_ms)} ms <span>·</span> {n.replicas} replicas
+                {num(n.p95_ms)} ms <span>·</span> {n.replicas}{" "}
+                {n.replicas === 1 ? "replica" : "replicas"}
               </small>
             </button>
           );

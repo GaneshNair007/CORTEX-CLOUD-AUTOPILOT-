@@ -172,7 +172,7 @@ export function Predictions() {
         <Metric
           label="Forecast horizon"
           value={`${horizon}m`}
-          detail="User-selected interval"
+          detail={resource.loading ? "Updating forecast…" : "User-selected interval"}
         />
       </div>
       {prediction && (

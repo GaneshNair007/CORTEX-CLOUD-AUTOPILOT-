@@ -28,17 +28,18 @@ def calculate_blast_radius(action_type: str, params: Dict[str, Any]) -> Dict[str
         "unknown"
     )
 
-    # Normalize target name
-    if "db" in target or "postgres" in target:
-        target = "user-profile-db"
-    elif "redis" in target or "cache" in target:
-        target = "session-store"
-    elif "payment" in target:
-        target = "payment-api"
-    elif "auth" in target:
-        target = "auth-service"
-    elif "order" in target:
-        target = "order-service"
+    # Normalize target name only when it is not already an exact topology node
+    if target not in topology.graph.nodes:
+        if "db" in target or "postgres" in target:
+            target = "user-profile-db"
+        elif "redis" in target or "cache" in target:
+            target = "session-store"
+        elif "payment" in target:
+            target = "payment-api"
+        elif "auth" in target:
+            target = "auth-service"
+        elif "order" in target:
+            target = "order-service"
 
     node_data = topology.graph.nodes.get(target, {})
     criticality = node_data.get("criticality", 3)

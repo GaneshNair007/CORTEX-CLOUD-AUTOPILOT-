@@ -33,3 +33,12 @@ def test_twin_simulation_counterfactual():
     assert "predicted_error_rate" in sim
     assert "confidence" in sim
     assert sim["confidence"] > 0.5
+
+
+def test_order_db_is_not_rewritten_to_user_profile_db():
+    blast = calculate_blast_radius("restart_database", {"service": "order-db"})
+    assert blast["directly_affected"] == "order-db"
+
+    sim = twin.simulate_action("restart_database", {"service": "order-db"})
+    assert "order-db" in sim["explanation"]
+    assert "user-profile-db" not in sim["explanation"]

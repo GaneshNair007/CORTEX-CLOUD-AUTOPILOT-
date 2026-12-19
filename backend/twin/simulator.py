@@ -33,10 +33,11 @@ class CounterfactualTwin:
             params.get("pod_name") or
             "payment-api"
         )
-        if "db" in target or "postgres" in target:
-            target = "user-profile-db"
-        elif "payment" in target:
-            target = "payment-api"
+        if target not in shadow_nodes:
+            if "db" in target or "postgres" in target:
+                target = "user-profile-db"
+            elif "payment" in target:
+                target = "payment-api"
 
         blast = calculate_blast_radius(action_type, params)
         affected_nodes = blast["affected_services"]

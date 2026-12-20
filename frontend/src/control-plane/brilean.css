@@ -1229,7 +1229,7 @@ a:hover > .br-round-arrow {
 .br-footer {
   background: var(--lime);
   color: #23241e;
-  padding: 60px 5% 25px;
+  padding: 60px 5% 76px;
 }
 .br-footer-top {
   display: flex;
@@ -1395,6 +1395,10 @@ a:hover > .br-round-arrow {
 .br-footer-bottom a {
   text-decoration: underline;
   text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 @media (min-width: 1150px) {
   .br-hero {

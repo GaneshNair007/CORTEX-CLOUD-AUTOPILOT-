@@ -284,7 +284,7 @@ function ConsoleApp({ reconnect }: { reconnect: () => void }) {
       content = (
         <>
           <Empty
-            title="Page not found"
+            title="No workspace matches this link"
             detail="Choose a workspace from the sidebar."
           />
           <Button href="#/console">Open command center</Button>
@@ -383,9 +383,11 @@ function ConsoleApp({ reconnect }: { reconnect: () => void }) {
                 </span>
                 <h1>{destination?.label || "Page not found"}</h1>
                 <span className="page-number" aria-hidden="true">
-                  {String(
-                    destinations.findIndex((d) => d.id === route) + 1,
-                  ).padStart(2, "0")}{" "}
+                  {destination
+                    ? String(
+                        destinations.findIndex((d) => d.id === route) + 1,
+                      ).padStart(2, "0")
+                    : "—"}{" "}
                   / 21
                 </span>
               </div>

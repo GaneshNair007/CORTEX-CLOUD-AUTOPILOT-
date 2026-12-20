@@ -261,6 +261,7 @@ export function PipelinePage({
   const [service, setService] = useState("payment-service");
   const [severity, setSeverity] = useState("P1");
   const [symptom, setSymptom] = useState("");
+  const [validationError, setValidationError] = useState<string>();
   const [result, setResult] = useState<Pipeline>();
   const [confirm, setConfirm] = useState(false);
   const action = useAction();
@@ -276,8 +277,18 @@ export function PipelinePage({
       >
         <form
           className="form-grid"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            if (!service.trim()) {
+              setValidationError("Enter a backend service identifier before reviewing.");
+              return;
+            }
+            if (symptom.trim().length < 10) {
+              setValidationError("Enter at least 10 characters describing the observed symptom.");
+              return;
+            }
+            setValidationError(undefined);
             setConfirm(true);
           }}
         >
@@ -328,6 +339,7 @@ export function PipelinePage({
             operations may continue if the connection times out.
           </Notice>
         )}
+        {validationError && <Notice danger>{validationError}</Notice>}
         {action.error && <Notice danger>{action.error}</Notice>}
       </Panel>
       {result ? (
